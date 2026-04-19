@@ -1,7 +1,7 @@
 import React, { useState, useRef, useMemo } from 'react';
 import {
   Play, Download, Upload, Undo2, Redo2, Sun, Moon,
-  Share2, Save, Sparkles, FlaskConical, Check, Activity
+  Share2, Save, Sparkles, FlaskConical, Check, Activity, Send
 } from 'lucide-react';
 import { useWorkflowStore } from '../store/workflowStore';
 import { exportWorkflow, importWorkflowFromJson } from '../utils/export';
@@ -34,7 +34,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({ onSimulate }) => {
   const {
     workflowName, setWorkflowName, nodes, edges,
     undo, redo, historyIndex, history,
-    isDark, toggleDark, saveSnapshot, importWorkflow,
+    isDark, toggleDark, publishVersion, activeProductionVersion, importWorkflow,
     setAiPanelOpen,
   } = useWorkflowStore();
 
@@ -43,6 +43,8 @@ export const Toolbar: React.FC<ToolbarProps> = ({ onSimulate }) => {
   const [copied, setCopied] = useState(false);
   const [saved, setSaved] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [publishModalOpen, setPublishModalOpen] = useState(false);
+  const [commitMessage, setCommitMessage] = useState('');
 
   const canUndo = historyIndex > 0;
   const canRedo = historyIndex < history.length - 1;
@@ -55,8 +57,11 @@ export const Toolbar: React.FC<ToolbarProps> = ({ onSimulate }) => {
     setEditingName(false);
   };
 
-  const handleSave = () => {
-    saveSnapshot();
+  const handlePublish = () => {
+    if (!commitMessage.trim()) return;
+    publishVersion(commitMessage, 'Current Admin');
+    setPublishModalOpen(false);
+    setCommitMessage('');
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   };
@@ -126,6 +131,11 @@ export const Toolbar: React.FC<ToolbarProps> = ({ onSimulate }) => {
       <div className="hidden md:flex items-center gap-3 text-xs flex-shrink-0" style={{ color: '#475569' }}>
         <span>{nodes.length} nodes · {edges.length} edges</span>
 
+        <span className="flex items-center px-2 py-1 rounded-lg text-[11px] font-semibold"
+              style={{ background: 'rgba(30,41,59,0.7)', border: '1px solid rgba(71,85,105,0.4)', color: '#94a3b8' }}>
+          {activeProductionVersion ? `Draft of ${activeProductionVersion}` : 'Draft (Unpublished)'}
+        </span>
+
         {complexity && (
           <span
             className="flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] font-semibold"
@@ -152,9 +162,34 @@ export const Toolbar: React.FC<ToolbarProps> = ({ onSimulate }) => {
 
         <div className="w-px h-5 mx-1" style={{ background: 'rgba(30,41,59,0.8)' }} />
 
-        <button onClick={handleSave} title="Save Snapshot (Ctrl+S)" className="toolbar-btn">
-          {saved ? <Check size={15} style={{ color: '#10b981' }} /> : <Save size={15} />}
-        </button>
+        <div className="relative">
+          <button onClick={() => setPublishModalOpen(!publishModalOpen)} title="Publish Version" className="toolbar-btn">
+            {saved ? <Check size={15} style={{ color: '#10b981' }} /> : <Save size={15} />}
+          </button>
+          {publishModalOpen && (
+            <div className="absolute top-10 right-0 w-64 p-3 rounded-xl shadow-2xl z-50 flex flex-col gap-2"
+                 style={{ background: '#0f172a', border: '1px solid rgba(59,130,246,0.3)' }}>
+              <div className="text-xs font-semibold text-slate-300">Publish to Production</div>
+              <input
+                autoFocus
+                className="form-input text-xs"
+                placeholder="Commit message (e.g. Added steps)"
+                value={commitMessage}
+                onChange={(e) => setCommitMessage(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handlePublish()}
+              />
+              <button 
+                onClick={handlePublish}
+                disabled={!commitMessage.trim()}
+                className="w-full flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-[11px] font-bold mt-1 text-white disabled:opacity-50"
+                style={{ background: '#3b82f6' }}
+              >
+                <Send size={12} /> Publish
+              </button>
+            </div>
+          )}
+        </div>
+
         <button onClick={handleExport} title="Export JSON" className="toolbar-btn">
           <Download size={15} />
         </button>
@@ -172,22 +207,28 @@ export const Toolbar: React.FC<ToolbarProps> = ({ onSimulate }) => {
 
         <div className="w-px h-5 mx-1" style={{ background: 'rgba(30,41,59,0.8)' }} />
 
-        {/* AI Suggest — glows when Gemini is active */}
+        {/* ✨ Prominent AI Assistant Button */}
         <button
           onClick={() => setAiPanelOpen(true)}
-          title={isAIEnabled ? 'AI Workflow Suggestions (Gemini Active)' : 'AI Workflow Suggestions'}
-          className="toolbar-btn"
-          style={{ color: '#8b5cf6' }}
+          title={isAIEnabled ? 'Ask AI Assistant' : 'AI Assistant (Key Required)'}
+          className="group flex items-center gap-2 text-white text-[11px] font-bold px-3 py-1.5 rounded-full transition-all duration-300 ml-1 shadow-lg"
+          style={{
+            background: 'linear-gradient(135deg, #db2777, #9333ea, #4f46e5)',
+            boxShadow: isAIEnabled ? '0 0 15px rgba(168, 85, 247, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.4)' : 'none',
+            border: '1px solid rgba(255,255,255,0.2)',
+            textShadow: '0 1px 2px rgba(0,0,0,0.4)',
+          }}
           onMouseEnter={(e) => {
-            (e.currentTarget as HTMLElement).style.background = 'rgba(139,92,246,0.15)';
-            (e.currentTarget as HTMLElement).style.color = '#c4b5fd';
+            (e.currentTarget as HTMLElement).style.filter = 'brightness(1.2)';
+            (e.currentTarget as HTMLElement).style.transform = 'scale(1.04)';
           }}
           onMouseLeave={(e) => {
-            (e.currentTarget as HTMLElement).style.background = '';
-            (e.currentTarget as HTMLElement).style.color = '#8b5cf6';
+            (e.currentTarget as HTMLElement).style.filter = '';
+            (e.currentTarget as HTMLElement).style.transform = '';
           }}
         >
-          <Sparkles size={15} style={{ filter: isAIEnabled ? 'drop-shadow(0 0 4px #8b5cf6)' : undefined }} />
+          <Sparkles size={13} className={isAIEnabled ? "text-white group-hover:animate-ping" : "text-white/70"} />
+          <span className="tracking-wide">AI Assistant</span>
         </button>
 
         <button onClick={toggleDark} title="Toggle dark/light mode" className="toolbar-btn">

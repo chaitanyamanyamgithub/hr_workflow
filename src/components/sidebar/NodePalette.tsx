@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Play, ClipboardList, CheckSquare, Zap, Flag, Search, LayoutTemplate, History, BarChart2 } from 'lucide-react';
+import { Play, ClipboardList, CheckSquare, Zap, Flag, Search, LayoutTemplate, History, BarChart2, ShieldAlert } from 'lucide-react';
 import type { NodeType } from '../../types/workflow';
 import { useWorkflowStore } from '../../store/workflowStore';
 import { TemplatesPanel } from './TemplatesPanel';
 import { VersionHistory } from './VersionHistory';
 import { ComplexityPanel } from './ComplexityPanel';
+import { AuditLogPanel } from './AuditLogPanel';
 
 interface PaletteItem {
   type: NodeType;
@@ -70,12 +71,13 @@ const PALETTE_ITEMS: PaletteItem[] = [
   },
 ];
 
-type SidebarTab = 'nodes' | 'templates' | 'history' | 'metrics';
+type SidebarTab = 'nodes' | 'templates' | 'history' | 'audit' | 'metrics';
 
 const TABS: { id: SidebarTab; icon: React.ReactNode; label: string }[] = [
   { id: 'nodes',     icon: <ClipboardList size={15} />,   label: 'Nodes'     },
   { id: 'templates', icon: <LayoutTemplate size={15} />,  label: 'Templates' },
-  { id: 'history',   icon: <History size={15} />,         label: 'History'   },
+  { id: 'history',   icon: <History size={15} />,         label: 'Versions'  },
+  { id: 'audit',     icon: <ShieldAlert size={15} />,     label: 'Audit'     },
   { id: 'metrics',   icon: <BarChart2 size={15} />,       label: 'Metrics'   },
 ];
 
@@ -102,7 +104,7 @@ export const NodePalette: React.FC = () => {
   };
 
   return (
-    <aside className="w-64 flex-shrink-0 h-full flex flex-col overflow-hidden"
+    <aside className="w-72 flex-shrink-0 h-full flex flex-col overflow-hidden"
       style={{ background: '#020617', borderRight: '1px solid rgba(30,41,59,0.8)' }}>
 
       {/* Tab bar */}
@@ -112,7 +114,7 @@ export const NodePalette: React.FC = () => {
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
             title={tab.label}
-            className="flex-1 flex flex-col items-center gap-0.5 py-2.5 transition-all duration-150"
+            className="flex-1 flex flex-col items-center gap-0.5 py-2.5 transition-all duration-150 whitespace-nowrap px-1"
             style={{
               fontSize: '9px',
               fontWeight: 600,
@@ -224,6 +226,7 @@ export const NodePalette: React.FC = () => {
 
       {activeTab === 'templates' && <TemplatesPanel />}
       {activeTab === 'history'   && <VersionHistory />}
+      {activeTab === 'audit'     && <AuditLogPanel />}
       {activeTab === 'metrics'   && <ComplexityPanel />}
     </aside>
   );

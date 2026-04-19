@@ -68,9 +68,6 @@ export const Canvas: React.FC = () => {
       if ((e.key === 'y' && (e.ctrlKey || e.metaKey)) || (e.key === 'z' && (e.ctrlKey || e.metaKey) && e.shiftKey)) {
         e.preventDefault(); redo();
       }
-      if (e.key === 's' && (e.ctrlKey || e.metaKey)) {
-        e.preventDefault(); useWorkflowStore.getState().saveSnapshot();
-      }
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
@@ -195,6 +192,8 @@ export const Canvas: React.FC = () => {
         fitViewOptions={{ padding: 0.2 }}
         minZoom={0.3}
         maxZoom={2.5}
+        snapToGrid={true}
+        snapGrid={[22, 22]}
         proOptions={{ hideAttribution: true }}
         className="h-full"
         defaultEdgeOptions={{

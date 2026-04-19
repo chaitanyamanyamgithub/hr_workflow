@@ -125,7 +125,8 @@ export const AutomatedStepForm: React.FC<Props> = ({ nodeId, data }) => {
                   <Zap size={11} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-violet-500" />
                   <input
                     {...register(`params.${param}`)}
-                    className="form-input pl-7"
+                    className="form-input"
+                    style={{ paddingLeft: '1.75rem' }}
                     placeholder={`Enter ${param.replace(/_/g, ' ')}…`}
                   />
                 </div>

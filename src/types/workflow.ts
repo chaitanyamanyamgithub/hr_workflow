@@ -158,3 +158,22 @@ export interface ComplexityMetrics {
   bottlenecks: string[];
   healthScore: number;
 }
+
+// ─── Enterprise Version Control & Audit ───────────────────────────────────────
+export interface PublishedVersion {
+  id: string;
+  versionNumber: number;
+  timestamp: string;
+  author: string;
+  commitMessage: string;
+  nodes: WorkflowNode[];
+  edges: WorkflowEdge[];
+}
+
+export interface AuditLogEntry {
+  id: string;
+  timestamp: string;
+  author: string;
+  action: 'CREATE' | 'UPDATE' | 'DELETE' | 'PUBLISH' | 'RESTORE' | 'SIMULATE';
+  details: string;
+}

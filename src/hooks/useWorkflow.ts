@@ -18,7 +18,7 @@ export function useWorkflow(wrapperRef: React.RefObject<HTMLDivElement | null>) 
   const {
     addNode, setSelectedNodeId, removeNode,
     onNodesChange, onEdgesChange, onConnect,
-    undo, redo, saveSnapshot,
+    undo, redo,
   } = useWorkflowStore();
 
   const connectionSourceType = useRef<string | null>(null);
@@ -72,13 +72,10 @@ export function useWorkflow(wrapperRef: React.RefObject<HTMLDivElement | null>) 
       ) {
         e.preventDefault(); redo();
       }
-      if (e.key === 's' && (e.ctrlKey || e.metaKey)) {
-        e.preventDefault(); saveSnapshot();
-      }
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [undo, redo, saveSnapshot]);
+  }, [undo, redo]);
 
   return {
     onDrop,

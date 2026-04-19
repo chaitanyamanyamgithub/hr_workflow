@@ -7,7 +7,8 @@ import type {
   AnyNodeData,
   SimulateStep,
   ValidationError,
-  WorkflowSnapshot,
+  PublishedVersion,
+  AuditLogEntry,
 } from '../types/workflow';
 
 const MAX_HISTORY = 50;
@@ -39,8 +40,10 @@ interface WorkflowState {
   history: HistoryEntry[];
   historyIndex: number;
 
-  // ── Version Snapshots ───────────────────────────────────────────────
-  snapshots: WorkflowSnapshot[];
+  // ── Enterprise Version Management ─────────────────────────────────────
+  versions: PublishedVersion[];
+  activeProductionVersion: string | null;
+  auditLogs: AuditLogEntry[];
 
   // ── Theme ───────────────────────────────────────────────────────────
   isDark: boolean;
@@ -83,10 +86,10 @@ interface WorkflowActions {
   setValidationErrors: (errors: ValidationError[]) => void;
   clearValidationErrors: () => void;
 
-  // ── Snapshots ───────────────────────────────────────────────────────
-  saveSnapshot: (name?: string) => void;
-  restoreSnapshot: (id: string) => void;
-  deleteSnapshot: (id: string) => void;
+  // ── Enterprise Version Management ─────────────────────────────────────
+  publishVersion: (message: string, author: string) => void;
+  restoreVersion: (id: string) => void;
+  logAuditAction: (action: AuditLogEntry['action'], details: string, author?: string) => void;
 
   // ── Theme ───────────────────────────────────────────────────────────
   toggleDark: () => void;
@@ -113,7 +116,9 @@ export const useWorkflowStore = create<WorkflowStore>((set, get) => ({
   validationErrors: [],
   history: [],
   historyIndex: -1,
-  snapshots: [],
+  versions: [],
+  activeProductionVersion: null,
+  auditLogs: [],
   isDark: true,
   aiPanelOpen: false,
 
@@ -161,6 +166,7 @@ export const useWorkflowStore = create<WorkflowStore>((set, get) => ({
 
   addNode: (node) => {
     get().pushHistory();
+    get().logAuditAction('CREATE', `Added new ${node.data.type} node: ${node.data.label}`);
     set((s) => ({ nodes: [...s.nodes, node] }));
   },
 
@@ -173,7 +179,9 @@ export const useWorkflowStore = create<WorkflowStore>((set, get) => ({
   },
 
   removeNode: (nodeId) => {
+    const node = get().nodes.find(n => n.id === nodeId);
     get().pushHistory();
+    if (node) get().logAuditAction('DELETE', `Deleted node: ${node.data.label}`);
     set((s) => ({
       nodes: s.nodes.filter((n) => n.id !== nodeId),
       edges: s.edges.filter((e) => e.source !== nodeId && e.target !== nodeId),
@@ -281,35 +289,43 @@ export const useWorkflowStore = create<WorkflowStore>((set, get) => ({
     }));
   },
 
-  // ── Snapshots ──────────────────────────────────────────────────────
-  saveSnapshot: (name) => {
-    const { nodes, edges, workflowName, snapshots } = get();
-    const snapshot: WorkflowSnapshot = {
-      id: `snap-${Date.now()}`,
-      name: name || `${workflowName} — ${new Date().toLocaleTimeString()}`,
-      timestamp: new Date().toISOString(),
-      nodes: JSON.parse(JSON.stringify(nodes)),
-      edges: JSON.parse(JSON.stringify(edges)),
-      nodeCount: nodes.length,
-      edgeCount: edges.length,
-    };
-    set({ snapshots: [snapshot, ...snapshots].slice(0, 10) });
+  // ── Enterprise Version Management ───────────────────────────────────
+  logAuditAction: (action, details, author = 'Current Admin') => {
+    set((s) => ({
+      auditLogs: [
+        { id: `audit-${Date.now()}`, timestamp: new Date().toISOString(), author, action, details },
+        ...s.auditLogs
+      ]
+    }));
   },
 
-  restoreSnapshot: (id) => {
-    const snap = get().snapshots.find((s) => s.id === id);
-    if (!snap) return;
+  publishVersion: (message, author) => {
+    const { nodes, edges, versions, logAuditAction } = get();
+    const vNum = versions.length + 1;
+    const newV: PublishedVersion = {
+      id: `v${vNum}.0`,
+      versionNumber: vNum,
+      timestamp: new Date().toISOString(),
+      author,
+      commitMessage: message,
+      nodes: JSON.parse(JSON.stringify(nodes)),
+      edges: JSON.parse(JSON.stringify(edges)),
+    };
+    logAuditAction('PUBLISH', `Published version ${newV.id}: ${message}`, author);
+    set({ versions: [newV, ...versions], activeProductionVersion: newV.id });
+  },
+
+  restoreVersion: (id) => {
+    const v = get().versions.find(x => x.id === id);
+    if (!v) return;
     get().pushHistory();
+    get().logAuditAction('RESTORE', `Restored workflow canvas to ${v.id}`);
     set({
-      nodes: JSON.parse(JSON.stringify(snap.nodes)),
-      edges: JSON.parse(JSON.stringify(snap.edges)),
+      nodes: JSON.parse(JSON.stringify(v.nodes)),
+      edges: JSON.parse(JSON.stringify(v.edges)),
       selectedNodeId: null,
       validationErrors: [],
     });
-  },
-
-  deleteSnapshot: (id) => {
-    set((s) => ({ snapshots: s.snapshots.filter((snap) => snap.id !== id) }));
   },
 
   // ── Theme ──────────────────────────────────────────────────────────
